@@ -1,0 +1,95 @@
+<div class="container-fluid mt-4">
+    <!-- Control panel for testing -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="bi bi-gear-fill me-2"></i>
+                Control Panel
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <h6>Layout Controls</h6>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-primary" (click)="loadLayoutAndData()">
+                            <i class="bi bi-arrow-clockwise me-1"></i>
+                            Reload All
+                        </button>
+                        <button class="btn btn-outline-danger" (click)="toggleLayoutError()">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            {{ simulateLayoutError ? 'Disable' : 'Enable' }} Layout Error
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <h6>Data Controls</h6>
+                    <div class="btn-group" role="group">
+                        <button
+                            class="btn btn-outline-primary"
+                            (click)="reloadData()"
+                            [disabled]="!layoutSchema"
+                        >
+                            <i class="bi bi-arrow-clockwise me-1"></i>
+                            Reload Data
+                        </button>
+                        <button class="btn btn-outline-danger" (click)="toggleDataError()">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            {{ simulateDataError ? 'Disable' : 'Enable' }} Data Error
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <h6>Editor Controls</h6>
+                    <button
+                        class="btn btn-success"
+                        (click)="openLayoutEditor()"
+                        [disabled]="!layoutSchema"
+                    >
+                        <i class="bi bi-pencil-square me-1"></i>
+                        Edit Layout
+                    </button>
+                </div>
+            </div>
+            <div class="mt-3">
+                <small class="text-muted">
+                    <strong>Status:</strong>
+                    Layout:
+                    @if (isLoadingLayout) {
+                        <span class="badge bg-info">Loading...</span>
+                    } @else if (layoutError) {
+                        <span class="badge bg-danger">Error</span>
+                    } @else if (layoutSchema) {
+                        <span class="badge bg-success">Loaded</span>
+                    }
+                    | Data:
+                    @if (isLoadingData) {
+                        <span class="badge bg-info">Loading...</span>
+                    } @else if (dataError) {
+                        <span class="badge bg-danger">Error</span>
+                    } @else if (dataResponse) {
+                        <span class="badge bg-success">Loaded</span>
+                    }
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generic Overview Component -->
+    <generic-overview
+        [layoutSchema]="layoutSchema"
+        [isLoadingLayout]="isLoadingLayout"
+        [layoutError]="layoutError"
+        [dataResponse]="dataResponse"
+        [isLoadingData]="isLoadingData"
+        [dataError]="dataError"
+    />
+</div>
+
+<!-- Layout Editor Modal -->
+<layout-editor-modal
+    [isOpen]="isEditorModalOpen"
+    [layoutSchema]="layoutSchema"
+    (close)="closeLayoutEditor()"
+    (save)="saveLayoutChanges($event)"
+/>

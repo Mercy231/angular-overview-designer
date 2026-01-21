@@ -1,0 +1,16 @@
+:host {
+    display: contents;
+}
+
+/* Prevent text truncation in key-value blocks */
+dt {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+}
+
+dd {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+}

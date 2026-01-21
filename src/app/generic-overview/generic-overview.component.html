@@ -1,0 +1,356 @@
+<div class="container-fluid">
+    @if (isLoadingLayout) {
+        <div class="row g-3 mb-3 placeholder-glow">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header placeholder"></div>
+                    <div class="card-body">
+                        <span class="placeholder col-12"></span>
+                        <span class="placeholder col-10"></span>
+                        <span class="placeholder col-8"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header placeholder"></div>
+                    <div class="card-body">
+                        <span class="placeholder col-12"></span>
+                        <span class="placeholder col-9"></span>
+                        <span class="placeholder col-11"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    } @else if (layoutError) {
+        <div class="alert alert-danger mt-3" role="alert">
+            <h5 class="alert-heading">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                Layout Loading Error
+            </h5>
+            <hr />
+            <p class="mb-0">{{ layoutError }}</p>
+        </div>
+    } @else if (layoutSchema) {
+        @for (row of layoutSchema.rows; track row.id) {
+            <div class="row g-3 mb-3">
+                @for (box of row.boxes; track box.id) {
+                    <div [class]="box.width === 2 ? 'col-12' : 'col-lg-6 col-md-12'">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                @if (box.icon) {
+                                    <i [class]="box.icon + ' me-2'"></i>
+                                }
+                                {{ box.title }}
+                            </div>
+
+                            <div class="card-body">
+                                @if (getBoxDataState(box.id).status === 'error') {
+                                    <div class="alert alert-warning mb-0" role="alert">
+                                        <i class="bi bi-exclamation-circle me-2"></i>
+                                        <strong>Error:</strong>
+                                        {{ getErrorMessage(getBoxDataState(box.id)) }}
+                                    </div>
+                                } @else if (box.displayType === 'value-only') {
+                                    @if (getBoxDataState(box.id).status === 'loading') {
+                                        <div class="placeholder-glow">
+                                            <span class="placeholder col-12 mb-2"></span>
+                                            <span class="placeholder col-10 mb-2"></span>
+                                            <span class="placeholder col-8"></span>
+                                        </div>
+                                    } @else {
+                                        @if (
+                                            box.fields.length > 0 &&
+                                                getFieldValue(box.id, box.fields[0].fieldId);
+                                            as fieldValue
+                                        ) {
+                                            @switch (fieldValue.type) {
+                                                @case ('html') {
+                                                    <div
+                                                        [innerHTML]="getSafeHtml(fieldValue.value)"
+                                                    ></div>
+                                                }
+                                                @case ('tag') {
+                                                    <span
+                                                        [class]="
+                                                            'badge ' +
+                                                            getTagColorClass(fieldValue.color)
+                                                        "
+                                                    >
+                                                        {{ fieldValue.value }}
+                                                    </span>
+                                                }
+                                                @default {
+                                                    <p class="mb-0">
+                                                        {{ formatValue(fieldValue) }}
+                                                    </p>
+                                                }
+                                            }
+                                        } @else {
+                                            <p class="text-muted mb-0">No data available</p>
+                                        }
+                                    }
+                                } @else {
+                                    @if (box.width === 2) {
+                                        <div class="row d-none d-md-block">
+                                            @for (
+                                                columns of [splitFieldsIntoColumns(box.fields)];
+                                                track $index
+                                            ) {
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        @for (
+                                                            field of columns[0];
+                                                            track field.fieldId
+                                                        ) {
+                                                            <div class="mb-3">
+                                                                <dt class="mb-1">
+                                                                    {{ field.key }}
+                                                                </dt>
+                                                                <dd class="mb-0">
+                                                                    @if (
+                                                                        getBoxDataState(box.id)
+                                                                            .status === 'loading'
+                                                                    ) {
+                                                                        <span
+                                                                            class="placeholder col-10"
+                                                                        ></span>
+                                                                    } @else {
+                                                                        @if (
+                                                                            getFieldValue(
+                                                                                box.id,
+                                                                                field.fieldId
+                                                                            );
+                                                                            as fieldValue
+                                                                        ) {
+                                                                            @switch (
+                                                                                fieldValue.type
+                                                                            ) {
+                                                                                @case ('tag') {
+                                                                                    <span
+                                                                                        [class]="
+                                                                                            'badge ' +
+                                                                                            getTagColorClass(
+                                                                                                fieldValue.color
+                                                                                            )
+                                                                                        "
+                                                                                    >
+                                                                                        {{
+                                                                                            fieldValue.value
+                                                                                        }}
+                                                                                    </span>
+                                                                                }
+                                                                                @case ('html') {
+                                                                                    <div
+                                                                                        [innerHTML]="
+                                                                                            getSafeHtml(
+                                                                                                fieldValue.value
+                                                                                            )
+                                                                                        "
+                                                                                    ></div>
+                                                                                }
+                                                                                @default {
+                                                                                    {{
+                                                                                        formatValue(
+                                                                                            fieldValue
+                                                                                        )
+                                                                                    }}
+                                                                                }
+                                                                            }
+                                                                        } @else {
+                                                                            <span class="text-muted"
+                                                                                >-</span
+                                                                            >
+                                                                        }
+                                                                    }
+                                                                </dd>
+                                                            </div>
+                                                        }
+                                                    </div>
+
+                                                    <div class="col-md-6">
+                                                        @for (
+                                                            field of columns[1];
+                                                            track field.fieldId
+                                                        ) {
+                                                            <div class="mb-3">
+                                                                <dt class="mb-1">
+                                                                    {{ field.key }}
+                                                                </dt>
+                                                                <dd class="mb-0">
+                                                                    @if (
+                                                                        getBoxDataState(box.id)
+                                                                            .status === 'loading'
+                                                                    ) {
+                                                                        <span
+                                                                            class="placeholder col-10"
+                                                                        ></span>
+                                                                    } @else {
+                                                                        @if (
+                                                                            getFieldValue(
+                                                                                box.id,
+                                                                                field.fieldId
+                                                                            );
+                                                                            as fieldValue
+                                                                        ) {
+                                                                            @switch (
+                                                                                fieldValue.type
+                                                                            ) {
+                                                                                @case ('tag') {
+                                                                                    <span
+                                                                                        [class]="
+                                                                                            'badge ' +
+                                                                                            getTagColorClass(
+                                                                                                fieldValue.color
+                                                                                            )
+                                                                                        "
+                                                                                    >
+                                                                                        {{
+                                                                                            fieldValue.value
+                                                                                        }}
+                                                                                    </span>
+                                                                                }
+                                                                                @case ('html') {
+                                                                                    <div
+                                                                                        [innerHTML]="
+                                                                                            getSafeHtml(
+                                                                                                fieldValue.value
+                                                                                            )
+                                                                                        "
+                                                                                    ></div>
+                                                                                }
+                                                                                @default {
+                                                                                    {{
+                                                                                        formatValue(
+                                                                                            fieldValue
+                                                                                        )
+                                                                                    }}
+                                                                                }
+                                                                            }
+                                                                        } @else {
+                                                                            <span class="text-muted"
+                                                                                >-</span
+                                                                            >
+                                                                        }
+                                                                    }
+                                                                </dd>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+
+                                        <dl class="row mb-0 d-md-none">
+                                            @for (field of box.fields; track field.fieldId) {
+                                                <dt
+                                                    class="col-sm-4 text-truncate"
+                                                    [title]="field.key"
+                                                >
+                                                    {{ field.key }}
+                                                </dt>
+                                                <dd class="col-sm-8">
+                                                    @if (
+                                                        getBoxDataState(box.id).status === 'loading'
+                                                    ) {
+                                                        <span class="placeholder col-10"></span>
+                                                    } @else {
+                                                        @if (
+                                                            getFieldValue(box.id, field.fieldId);
+                                                            as fieldValue
+                                                        ) {
+                                                            @switch (fieldValue.type) {
+                                                                @case ('tag') {
+                                                                    <span
+                                                                        [class]="
+                                                                            'badge ' +
+                                                                            getTagColorClass(
+                                                                                fieldValue.color
+                                                                            )
+                                                                        "
+                                                                    >
+                                                                        {{ fieldValue.value }}
+                                                                    </span>
+                                                                }
+                                                                @case ('html') {
+                                                                    <div
+                                                                        [innerHTML]="
+                                                                            getSafeHtml(
+                                                                                fieldValue.value
+                                                                            )
+                                                                        "
+                                                                    ></div>
+                                                                }
+                                                                @default {
+                                                                    {{ formatValue(fieldValue) }}
+                                                                }
+                                                            }
+                                                        } @else {
+                                                            <span class="text-muted">-</span>
+                                                        }
+                                                    }
+                                                </dd>
+                                            }
+                                        </dl>
+                                    } @else {
+                                        <dl class="row mb-0">
+                                            @for (field of box.fields; track field.fieldId) {
+                                                <dt
+                                                    class="col-sm-4 text-truncate"
+                                                    [title]="field.key"
+                                                >
+                                                    {{ field.key }}
+                                                </dt>
+                                                <dd class="col-sm-8">
+                                                    @if (
+                                                        getBoxDataState(box.id).status === 'loading'
+                                                    ) {
+                                                        <span class="placeholder col-10"></span>
+                                                    } @else {
+                                                        @if (
+                                                            getFieldValue(box.id, field.fieldId);
+                                                            as fieldValue
+                                                        ) {
+                                                            @switch (fieldValue.type) {
+                                                                @case ('tag') {
+                                                                    <span
+                                                                        [class]="
+                                                                            'badge ' +
+                                                                            getTagColorClass(
+                                                                                fieldValue.color
+                                                                            )
+                                                                        "
+                                                                    >
+                                                                        {{ fieldValue.value }}
+                                                                    </span>
+                                                                }
+                                                                @case ('html') {
+                                                                    <div
+                                                                        [innerHTML]="
+                                                                            getSafeHtml(
+                                                                                fieldValue.value
+                                                                            )
+                                                                        "
+                                                                    ></div>
+                                                                }
+                                                                @default {
+                                                                    {{ formatValue(fieldValue) }}
+                                                                }
+                                                            }
+                                                        } @else {
+                                                            <span class="text-muted">-</span>
+                                                        }
+                                                    }
+                                                </dd>
+                                            }
+                                        </dl>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>

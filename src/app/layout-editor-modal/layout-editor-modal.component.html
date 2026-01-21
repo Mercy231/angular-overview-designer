@@ -1,0 +1,493 @@
+<!-- Modal Backdrop -->
+@if (isOpen) {
+    <div class="modal-backdrop" (click)="onBackdropClick($event)">
+        <div class="modal-container" (click)="$event.stopPropagation()">
+            <!-- Header -->
+            <div class="modal-header">
+                <h2 class="modal-title">
+                    <i class="bi bi-layout-text-sidebar-reverse me-2"></i>
+                    Layout Editor
+                </h2>
+                <div class="header-actions">
+                    <!-- Add block button (mobile only) -->
+                    <div class="dropdown d-lg-none">
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-success dropdown-toggle"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            title="Add Block"
+                        >
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            @for (template of blockTemplates; track template.id) {
+                                <li>
+                                    <a
+                                        class="dropdown-item"
+                                        href="javascript:void(0)"
+                                        (click)="addBlockAtStart(template)"
+                                    >
+                                        <i class="bi {{ template.icon }} me-2"></i>
+                                        {{ template.title }}
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-secondary me-2" (click)="onClose()">
+                        <i class="bi bi-x-lg d-lg-none"></i>
+                        <span class="d-none d-lg-inline">Cancel</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary" (click)="onSave()">
+                        <i class="bi bi-check-lg d-lg-none"></i>
+                        <span class="d-none d-lg-inline"
+                            ><i class="bi bi-check-circle me-1"></i>Save</span
+                        >
+                    </button>
+                </div>
+                <button
+                    type="button"
+                    class="btn-close d-none d-lg-block"
+                    (click)="onClose()"
+                ></button>
+            </div>
+
+            <div class="modal-body" cdkDropListGroup>
+                <div class="editor-grid">
+                    <div class="editor-section palette-section">
+                        <div class="section-header">
+                            <h5 class="section-title">
+                                <i class="bi bi-grid-3x3-gap me-2"></i>
+                                Block Templates
+                            </h5>
+                        </div>
+                        <div class="section-content">
+                            <p class="text-muted small mb-3">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Drag blocks to the layout
+                            </p>
+
+                            <div
+                                cdkDropList
+                                id="palette-list"
+                                [cdkDropListData]="blockTemplates"
+                                [cdkDropListSortingDisabled]="true"
+                                class="palette-list"
+                            >
+                                @for (template of blockTemplates; track template.id) {
+                                    <div
+                                        class="palette-item"
+                                        cdkDrag
+                                        [cdkDragData]="template"
+                                        (cdkDragStarted)="onPaletteDragStart()"
+                                    >
+                                        <div class="card template-card">
+                                            <div
+                                                class="card-header"
+                                                [class.bg-primary]="
+                                                    template.displayType === 'key-value'
+                                                "
+                                                [class.bg-success]="
+                                                    template.displayType === 'value-only'
+                                                "
+                                                [class.text-white]="true"
+                                            >
+                                                <div
+                                                    class="d-flex justify-content-between align-items-center"
+                                                >
+                                                    <div>
+                                                        <i
+                                                            [class]="
+                                                                'bi ' + template.icon + ' me-2'
+                                                            "
+                                                        ></i>
+                                                        {{ template.title }}
+                                                    </div>
+                                                    <i class="bi bi-grip-vertical drag-handle"></i>
+                                                </div>
+                                            </div>
+                                            <div class="card-body">
+                                                <small class="text-muted">{{
+                                                    template.description
+                                                }}</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="editor-section layout-section">
+                        <div class="section-header">
+                            <h5 class="section-title">
+                                <i class="bi bi-eye me-2"></i>
+                                Layout Preview
+                            </h5>
+                        </div>
+                        <div class="section-content layout-content" cdkScrollable>
+                            @if (editableLayout) {
+                                <div
+                                    class="drop-zone-between"
+                                    cdkDropList
+                                    [cdkDropListData]="[]"
+                                    (cdkDropListDropped)="onDropBetweenRows($event, 0)"
+                                >
+                                    <div class="drop-zone-hint">
+                                        <i class="bi bi-plus-circle me-1"></i>
+                                        Drop here to create new row
+                                    </div>
+                                </div>
+
+                                <!-- Rows -->
+                                @for (
+                                    row of editableLayout.rows;
+                                    track row.id;
+                                    let rowIdx = $index
+                                ) {
+                                    <div class="layout-row">
+                                        <div
+                                            class="row-boxes"
+                                            cdkDropList
+                                            [cdkDropListData]="row.boxes"
+                                            (cdkDropListDropped)="onDropInRow($event, rowIdx)"
+                                            [cdkDropListEnterPredicate]="canDropIntoRow"
+                                            orientation="horizontal"
+                                        >
+                                            @for (
+                                                box of row.boxes;
+                                                track box.id;
+                                                let boxIdx = $index
+                                            ) {
+                                                <div
+                                                    class="box-item"
+                                                    [class.box-wide]="box.width === 2"
+                                                    [class.box-selected]="
+                                                        selectedBox?.id === box.id
+                                                    "
+                                                    cdkDrag
+                                                    [cdkDragData]="box"
+                                                >
+                                                    <!-- Drag preview -->
+                                                    <div
+                                                        class="card h-100 box-card"
+                                                        (click)="selectBox(box)"
+                                                    >
+                                                        <!-- Card Header -->
+                                                        <div class="card-header box-header">
+                                                            <div
+                                                                class="d-flex justify-content-between align-items-center"
+                                                            >
+                                                                <!-- Title -->
+                                                                <div class="box-title">
+                                                                    @if (box.icon) {
+                                                                        <i
+                                                                            [class]="
+                                                                                box.icon + ' me-2'
+                                                                            "
+                                                                        ></i>
+                                                                    }
+                                                                    {{ box.title }}
+                                                                </div>
+
+                                                                <!-- Controls -->
+                                                                <div
+                                                                    class="box-controls"
+                                                                    (click)="
+                                                                        $event.stopPropagation()
+                                                                    "
+                                                                >
+                                                                    <i
+                                                                        class="bi bi-grip-vertical drag-handle me-2"
+                                                                    ></i>
+
+                                                                    <button
+                                                                        type="button"
+                                                                        class="btn btn-sm btn-outline-danger"
+                                                                        (click)="
+                                                                            deleteBox(
+                                                                                rowIdx,
+                                                                                boxIdx
+                                                                            )
+                                                                        "
+                                                                        title="Delete"
+                                                                    >
+                                                                        <i class="bi bi-trash"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Card Body -->
+                                                        <div class="card-body box-body">
+                                                            <div class="placeholder-glow">
+                                                                @if (
+                                                                    box.displayType === 'key-value'
+                                                                ) {
+                                                                    @for (
+                                                                        field of box.fields;
+                                                                        track field.fieldId
+                                                                    ) {
+                                                                        <div class="mb-2">
+                                                                            <strong
+                                                                                class="text-muted"
+                                                                                >{{
+                                                                                    field.key
+                                                                                }}:</strong
+                                                                            >
+                                                                            <span
+                                                                                class="placeholder col-6 ms-2"
+                                                                            ></span>
+                                                                        </div>
+                                                                    }
+                                                                } @else {
+                                                                    <span
+                                                                        class="placeholder col-12 mb-2"
+                                                                    ></span>
+                                                                    <span
+                                                                        class="placeholder col-10 mb-2"
+                                                                    ></span>
+                                                                    <span
+                                                                        class="placeholder col-8"
+                                                                    ></span>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Drag placeholder -->
+                                                    <div
+                                                        *cdkDragPlaceholder
+                                                        class="box-drag-placeholder"
+                                                    ></div>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        class="drop-zone-between"
+                                        cdkDropList
+                                        [cdkDropListData]="[]"
+                                        (cdkDropListDropped)="onDropBetweenRows($event, rowIdx + 1)"
+                                    >
+                                        <div class="drop-zone-hint">
+                                            <i class="bi bi-plus-circle me-1"></i>
+                                            Drop here to create new row
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (editableLayout.rows.length === 0) {
+                                    <div class="empty-layout">
+                                        <i class="bi bi-grid-3x3-gap empty-icon"></i>
+                                        <p class="text-muted">No blocks yet</p>
+                                        <p class="text-muted small">
+                                            Drag blocks from the left panel to start
+                                        </p>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div class="editor-section settings-section">
+                        <div class="section-header">
+                            <h5 class="section-title">
+                                <i class="bi bi-gear me-2"></i>
+                                Block Settings
+                            </h5>
+                        </div>
+                        <div class="section-content">
+                            @if (selectedBox) {
+                                <!-- Block settings -->
+                                <div class="settings-form">
+                                    <!-- Title -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Block Title</label>
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            [(ngModel)]="selectedBox.title"
+                                            placeholder="Enter block title"
+                                        />
+                                    </div>
+
+                                    <!-- Icon -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Icon Class</label>
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            [(ngModel)]="selectedBox.icon"
+                                            placeholder="e.g., bi bi-info-circle"
+                                        />
+                                        <small class="form-text text-muted">
+                                            Bootstrap Icons class name
+                                        </small>
+                                    </div>
+
+                                    <!-- Display Type -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Display Type</label>
+                                        <div class="form-check">
+                                            <input
+                                                class="form-check-input"
+                                                type="radio"
+                                                name="displayType"
+                                                id="displayTypeKeyValue"
+                                                [(ngModel)]="selectedBox.displayType"
+                                                value="key-value"
+                                            />
+                                            <label
+                                                class="form-check-label"
+                                                for="displayTypeKeyValue"
+                                            >
+                                                Key-Value
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input
+                                                class="form-check-input"
+                                                type="radio"
+                                                name="displayType"
+                                                id="displayTypeValueOnly"
+                                                [(ngModel)]="selectedBox.displayType"
+                                                value="value-only"
+                                            />
+                                            <label
+                                                class="form-check-label"
+                                                for="displayTypeValueOnly"
+                                            >
+                                                Value Only
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <!-- Fields -->
+                                    <div class="mb-3">
+                                        <label
+                                            class="form-label d-flex justify-content-between align-items-center"
+                                        >
+                                            <span>{{
+                                                selectedBox.displayType === 'value-only'
+                                                    ? 'Content Field'
+                                                    : 'Fields'
+                                            }}</span>
+                                            @if (selectedBox.displayType === 'key-value') {
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-sm btn-primary"
+                                                    (click)="addFieldToSelectedBox()"
+                                                >
+                                                    <i class="bi bi-plus-circle me-1"></i>
+                                                    Add Field
+                                                </button>
+                                            }
+                                        </label>
+
+                                        @if (selectedBox.displayType === 'value-only') {
+                                            <p class="text-muted small mb-2">
+                                                <i class="bi bi-info-circle me-1"></i>
+                                                Single value blocks display only the first field
+                                            </p>
+                                        }
+
+                                        @if (selectedBox.fields.length === 0) {
+                                            <p class="text-muted small">No fields yet</p>
+                                        }
+
+                                        @for (
+                                            field of selectedBox.fields;
+                                            track field.fieldId;
+                                            let fieldIdx = $index
+                                        ) {
+                                            @if (
+                                                selectedBox.displayType === 'key-value' ||
+                                                fieldIdx === 0
+                                            ) {
+                                                <div class="field-item mb-2">
+                                                    <div
+                                                        class="field-header d-flex justify-content-between align-items-center mb-1"
+                                                    >
+                                                        <small class="text-muted"
+                                                            >Field {{ fieldIdx + 1 }}</small
+                                                        >
+                                                        <div class="field-controls">
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-sm btn-outline-secondary me-1"
+                                                                (click)="moveFieldUp(fieldIdx)"
+                                                                [disabled]="fieldIdx === 0"
+                                                                title="Move up"
+                                                            >
+                                                                <i class="bi bi-arrow-up"></i>
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-sm btn-outline-secondary me-1"
+                                                                (click)="moveFieldDown(fieldIdx)"
+                                                                [disabled]="
+                                                                    fieldIdx ===
+                                                                    selectedBox.fields.length - 1
+                                                                "
+                                                                title="Move down"
+                                                            >
+                                                                <i class="bi bi-arrow-down"></i>
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-sm btn-outline-danger"
+                                                                (click)="deleteField(fieldIdx)"
+                                                                title="Delete field"
+                                                            >
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <input
+                                                        type="text"
+                                                        class="form-control form-control-sm mb-1"
+                                                        [(ngModel)]="field.key"
+                                                        placeholder="Field label"
+                                                    />
+
+                                                    <input
+                                                        type="text"
+                                                        class="form-control form-control-sm"
+                                                        [(ngModel)]="field.dataPath"
+                                                        placeholder="Data path (e.g., debtor.name)"
+                                                    />
+                                                </div>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            } @else {
+                                <!-- No selection -->
+                                <div class="no-selection">
+                                    <i class="bi bi-hand-index empty-icon"></i>
+                                    <p class="text-muted">No block selected</p>
+                                    <p class="text-muted small">
+                                        Click on a block to edit its settings
+                                    </p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="onClose()">Cancel</button>
+                <button type="button" class="btn btn-primary" (click)="onSave()">
+                    <i class="bi bi-check-circle me-1"></i>
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+}
